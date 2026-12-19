@@ -38,6 +38,29 @@
   #colLabel{font-size:11px;opacity:.8;min-width:44px}
   #modal textarea{width:min(80%,700px);height:50%;background:#05010f;color:#bff8ff;border:1px solid #00e5ff;border-radius:8px;font-family:monospace;font-size:12px;padding:8px;box-shadow:0 0 12px rgba(0,229,255,.4)}
   #modal .row{display:flex;gap:10px}
+  .panel{width:min(92%,820px);height:86%;display:flex;flex-direction:column;gap:8px;background:rgba(8,3,24,.92);border:1px solid #ff2bd6;border-radius:12px;padding:14px;box-shadow:0 0 18px rgba(255,43,214,.45)}
+  .panel.narrow{width:min(92%,420px);height:auto}
+  .phead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .phead h3{margin:0 auto 0 0;font-size:24px;letter-spacing:3px;text-shadow:0 0 8px #00e5ff,0 0 20px #00e5ff}
+  .sb{font-family:inherit;background:rgba(0,229,255,.08);color:#bff8ff;border:1px solid #00e5ff;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:13px}
+  .sb:hover{background:rgba(0,229,255,.25)}
+  .sb.on{background:#00e5ff;color:#05010f;box-shadow:0 0 10px #00e5ff}
+  .sb.pink{border-color:#ff2bd6;color:#ffd6f7;background:rgba(255,43,214,.08)}
+  .sb.danger{border-color:#ff3355;color:#ffc2cb;background:rgba(255,51,85,.08)}
+  .sb:disabled{opacity:.35;cursor:default}
+  .list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}
+  .lrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(122,92,255,.5);border-radius:8px;background:rgba(122,92,255,.07);flex-wrap:wrap}
+  .lrow .nm{font-weight:700;font-size:16px}
+  .lrow .sub{font-size:12px;opacity:.7}
+  .lrow .grow{flex:1;min-width:140px}
+  .skull{font-size:22px;width:28px;text-align:center}
+  .fab{color:#ffd84a;text-shadow:0 0 8px #ffd84a;font-weight:700;font-size:13px}
+  .empty{opacity:.6;text-align:center;margin-top:30px}
+  .panel input[type=text],.panel input[type=password]{width:100%;background:#05010f;color:#fff;border:1px solid #7a5cff;border-radius:6px;padding:9px;font-size:15px;font-family:inherit}
+  .msg{min-height:18px;font-size:13px;color:#ffb3c1}
+  .msg.ok{color:#9dffb0}
+  .adm{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+  .adm .sb{padding:3px 6px}
 </style>
 </head>
 <body>
@@ -47,9 +70,50 @@
   <div id="menu" class="overlay show">
     <h1>SPRINGS</h1>
     <button class="big" id="bPlay">PLAY LEVEL 1</button>
-    <button class="big" id="bMine">PLAY MY LEVEL</button>
-    <button class="big" id="bEdit">LEVEL EDITOR</button>
+    <button class="big" id="bMine">MY LEVELS</button>
+    <button class="big" id="bOnline">ONLINE LEVELS</button>
+    <button class="big" id="bAccount">ACCOUNT</button>
     <div class="small">A/D or arrows to move · Space to jump · W/S to climb<br>Hold jump as you hit a spring to bounce higher · Hold Space on clutch orbs, aim with A/D</div>
+  </div>
+
+  <div id="levels" class="overlay">
+    <div class="panel">
+      <div class="phead"><h3>MY LEVELS</h3><span id="lvCount" class="sub"></span>
+        <button class="sb pink" id="bNewLv">+ New Level</button><button class="sb" data-back>Back</button></div>
+      <div class="list" id="lvList"></div>
+    </div>
+  </div>
+
+  <div id="online" class="overlay">
+    <div class="panel">
+      <div class="phead"><h3>ONLINE LEVELS</h3>
+        <button class="sb" data-tab="fabled">✦ Fabled</button><button class="sb" data-tab="new">New</button><button class="sb" data-tab="mine">My Uploads</button>
+        <button class="sb" data-back>Back</button></div>
+      <div class="phead" id="onFilters"></div>
+      <div class="list" id="onList"></div>
+      <button class="sb" id="bMore" style="align-self:center">Load more</button>
+    </div>
+  </div>
+
+  <div id="account" class="overlay">
+    <div class="panel narrow">
+      <div class="phead"><h3>ACCOUNT</h3><button class="sb" data-back>Back</button></div>
+      <div id="accNote" class="msg"></div>
+      <div id="accOut">
+        <input type="text" id="accName" placeholder="Username" maxlength="16" autocomplete="username" style="margin-bottom:8px">
+        <input type="password" id="accPass" placeholder="Password (6+ characters)" maxlength="100" autocomplete="current-password" style="margin-bottom:10px">
+        <div class="phead"><button class="sb pink" id="bLogin">Log in</button><button class="sb" id="bRegister">Create account</button></div>
+      </div>
+      <div id="accIn">
+        <div style="font-size:18px;margin-bottom:10px">Logged in as <b id="accWho"></b> <span id="accAdmin" class="fab"></span></div>
+        <button class="sb danger" id="bLogout">Log out</button>
+        <div id="accClaim" style="margin-top:16px">
+          <div class="sub" style="font-size:12px;opacity:.7;margin-bottom:4px">Admin code</div>
+          <div class="phead"><input type="password" id="accSecret" placeholder="Admin code" style="flex:1"><button class="sb" id="bClaim">Unlock admin</button></div>
+        </div>
+      </div>
+      <div id="accMsg" class="msg"></div>
+    </div>
   </div>
 
   <div id="win" class="overlay">
@@ -67,6 +131,7 @@
 
   <div id="edtop" class="bar">
     <button data-a="test">▶ Test (T)</button>
+    <button data-a="upload">⬆ Upload</button>
     <button data-a="undo">↶ Undo</button>
     <span class="sep"></span>
     <button data-tool="paint" class="on">🖌 Paint</button>
@@ -80,7 +145,7 @@
     <button data-a="clear">Clear</button>
     <button data-a="export">Export</button>
     <button data-a="import">Import</button>
-    <button data-a="menu">Menu</button>
+    <button data-a="menu">My Levels</button>
     <span id="edinfo"></span>
   </div>
   <div id="pal" class="bar"></div>
@@ -196,8 +261,23 @@ function buildLevel1() {
 }
 const LEVEL1 = buildLevel1();
 
-function loadCustom() { try { const s = localStorage.getItem('springs.custom'); return s ? deserialize(JSON.parse(s)) : null; } catch (e) { return null; } }
-function saveCustom(l) { localStorage.setItem('springs.custom', JSON.stringify(serialize(l))); }
+// ---- your own levels (up to 100), kept in this browser
+const MAX_LEVELS = 100;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function loadLevels() {
+  try { const a = JSON.parse(localStorage.getItem('springs.levels') || 'null'); if (Array.isArray(a)) return a; } catch (e) { }
+  const arr = [];
+  try { const old = localStorage.getItem('springs.custom'); if (old) arr.push({ id: newId(), name: 'My Level', data: JSON.parse(old), remoteId: null }); } catch (e) { }
+  return arr;
+}
+let LV = loadLevels();
+function saveLevels() {
+  try { localStorage.setItem('springs.levels', JSON.stringify(LV)); }
+  catch (e) { alert('Out of browser storage: delete some levels to keep saving.'); }
+}
+saveLevels();
+// the editor saves into whichever level is open
+function saveCustom() { if (E.slot) { E.slot.data = serialize(L); E.slot.updated = Date.now(); saveLevels(); } }
 
 // ===================== state =====================
 let mode = 'menu';      // menu | play | edit | win
@@ -241,22 +321,22 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (mode === 'play') {
     if (e.code === 'KeyR') die();
-    if (e.code === 'Escape' || e.code === 'Tab') { playSrc === 'test' ? enterEditor(false) : showMenu(); }
+    if (e.code === 'Escape' || e.code === 'Tab') leavePlay();
   } else if (mode === 'edit') {
     if (e.ctrlKey || e.metaKey) { if (e.code === 'KeyZ') { e.preventDefault(); undo(); } return; }
     if (e.code === 'KeyT') testLevel();
     if (e.code === 'KeyR') rotateBrush();
-    if (e.code === 'Escape') showMenu();
-  }
+    if (e.code === 'Escape') showScreen('levels');
+  } else if (mode === 'menu' && screen !== 'main' && e.code === 'Escape') showScreen('main');
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 // ===================== gameplay =====================
-function startPlay(level, src) {
-  L = level; playSrc = src; mode = 'play';
+function startPlay(level, src, info = {}) {
+  L = level; playSrc = src; mode = 'play'; lastInfo = info;
   const s = findStart();
-  run = { coins: new Set(), total: countCoins(), deaths: 0, time: 0, cp: s, cpKey: null };
+  run = { coins: new Set(), total: countCoins(), deaths: 0, time: 0, cp: s, cpKey: null, title: info.title, author: info.author, rating: info.rating };
   parts = []; spawn();
   cam.x = p.x - VW / 2; cam.y = p.y - VH / 2; clampCam();
   setUI();
@@ -276,7 +356,7 @@ function win() {
   const t = run.time;
   document.getElementById('winStats').innerHTML =
     `Time: ${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}<br>Coins: ${run.coins.size} / ${run.total}<br>Deaths: ${run.deaths}`;
-  document.getElementById('bWinBack').textContent = playSrc === 'test' ? 'BACK TO EDITOR' : 'MENU';
+  document.getElementById('bWinBack').textContent = { test: 'BACK TO EDITOR', custom: 'MY LEVELS', online: 'ONLINE LEVELS' }[playSrc] || 'MENU';
   setUI();
 }
 function approach(v, t, a) { return v < t ? Math.min(v + a, t) : Math.max(v - a, t); }
@@ -689,7 +769,15 @@ function renderHUD() {
   nline(ctx, '#00e5ff', 1.2, () => ctx.roundRect(10, 10, w, 32, 8));
   ctx.fillStyle = '#fff'; ctx.fillText(txt, 22, 17);
   ctx.font = '13px "Trebuchet MS",sans-serif'; ctx.fillStyle = 'rgba(214,200,255,.8)';
-  ctx.fillText(playSrc === 'test' ? 'R respawn · Esc/Tab back to editor' : 'R respawn · Esc menu', 12, VH - 22);
+  ctx.fillText(playSrc === 'test' ? 'R respawn · Esc/Tab back to editor' : 'R respawn · Esc back', 12, VH - 22);
+  if (run.title) {
+    ctx.font = 'bold 16px "Trebuchet MS",sans-serif'; ctx.textAlign = 'right';
+    const rt = RATINGS[run.rating || 0];
+    const label = run.title + (run.author ? '  by ' + run.author : '');
+    ctx.fillStyle = '#fff'; ctx.fillText(label, VW - 14 - (rt ? 30 : 0), 18);
+    if (rt) { ctx.font = '24px sans-serif'; ctx.fillStyle = rt.col; ctx.shadowColor = rt.col; ctx.shadowBlur = 10; ctx.fillText(SKULL, VW - 12, 12); ctx.shadowBlur = 0; }
+    ctx.textAlign = 'left';
+  }
 }
 
 // ===================== editor =====================
@@ -719,9 +807,10 @@ const colIn = document.getElementById('col');
 colIn.addEventListener('input', () => { E.color = colIn.value; document.getElementById('colLabel').textContent = E.color; drawPalIcons(); });
 updatePal(); drawPalIcons();
 
-function enterEditor(fromMenu) {
-  const fromTest = !fromMenu && playSrc === 'test';
-  if (!fromTest) L = loadCustom() || makeDefaultCustom();
+// enterEditor(entry) opens one of your levels; enterEditor(null) goes back to the one you were testing
+function enterEditor(entry) {
+  const fromTest = !entry && playSrc === 'test';
+  if (entry) { E.slot = entry; L = deserialize(entry.data); E.undo = []; }
   mode = 'edit'; run = null; p.clutch = null;
   if (fromTest && E.testCam) { cam.x = E.testCam.x; cam.y = E.testCam.y; }
   else { const s = findStart(); cam.x = s.x * T - VW / 3; cam.y = s.y * T - VH / 2; }
@@ -831,7 +920,8 @@ document.getElementById('edtop').addEventListener('click', e => {
   const a = btn.dataset.a; if (!a) return; btn.blur();
   if (a === 'test') testLevel();
   if (a === 'undo') undo();
-  if (a === 'menu') showMenu();
+  if (a === 'menu') showScreen('levels');
+  if (a === 'upload') { saveCustom(); uploadLevel(E.slot); }
   if (a === 'rot') rotateBrush();
   if (a === 'nocol') { E.color = null; document.getElementById('colLabel').textContent = 'default'; drawPalIcons(); }
   if (a === 'load1') { if (confirm('Replace your level with a copy of Level 1?')) { pushUndo(); L = copyLevel(LEVEL1); saveCustom(L); syncSize(); } }
@@ -864,19 +954,218 @@ document.getElementById('bModalOk').onclick = () => { document.getElementById('m
 document.getElementById('bModalCancel').onclick = () => document.getElementById('modal').classList.remove('show');
 
 // ===================== menus / UI =====================
-function showMenu() { mode = 'menu'; L = LEVEL1; run = null; setUI(); }
-function setUI() {
-  document.getElementById('menu').classList.toggle('show', mode === 'menu');
-  document.getElementById('win').classList.toggle('show', mode === 'win');
-  document.getElementById('edtop').classList.toggle('show', mode === 'edit');
-  document.getElementById('pal').classList.toggle('show', mode === 'edit');
-  document.getElementById('bMine').disabled = !localStorage.getItem('springs.custom');
+// ===================== screens =====================
+// mode 'menu' covers the title screen and the panels on top of it; screen says which one is showing
+let screen = 'main', lastInfo = {};
+const SKULL = '☠︎';
+const RATINGS = [null,
+  { name: 'Ez', label: 'White Skull: ez ez ez', col: '#ffffff' },
+  { name: 'Medium', label: 'Blue Skull: medium difficult', col: '#2b8cff' },
+  { name: 'Hard', label: 'Purple Skull: hard', col: '#b44bff' },
+  { name: 'Absurd', label: 'Red Skull: absurd', col: '#ff3355' }];
+const $ = id => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function btn(text, cls, fn) { const b = el('button', 'sb ' + (cls || ''), text); b.onclick = e => { b.blur(); fn(e); }; return b; }
+
+function showScreen(s) {
+  mode = 'menu'; screen = s; L = LEVEL1; run = null; setUI();
+  if (s === 'levels') renderMyLevels();
+  if (s === 'online') loadOnline(true);
+  if (s === 'account') renderAccount();
 }
-document.getElementById('bPlay').onclick = e => { e.target.blur(); startPlay(LEVEL1, 'level1'); };
-document.getElementById('bMine').onclick = e => { e.target.blur(); const l = loadCustom(); if (l) startPlay(l, 'custom'); };
-document.getElementById('bEdit').onclick = e => { e.target.blur(); enterEditor(true); };
-document.getElementById('bAgain').onclick = e => { e.target.blur(); startPlay(L, playSrc); };
-document.getElementById('bWinBack').onclick = e => { e.target.blur(); playSrc === 'test' ? enterEditor(false) : showMenu(); };
+function showMenu() { showScreen('main'); }
+function leavePlay() {
+  if (playSrc === 'test') enterEditor(null);
+  else if (playSrc === 'custom') showScreen('levels');
+  else if (playSrc === 'online') showScreen('online');
+  else showScreen('main');
+}
+function setUI() {
+  for (const s of ['main', 'levels', 'online', 'account']) $(s === 'main' ? 'menu' : s).classList.toggle('show', mode === 'menu' && screen === s);
+  $('win').classList.toggle('show', mode === 'win');
+  $('edtop').classList.toggle('show', mode === 'edit');
+  $('pal').classList.toggle('show', mode === 'edit');
+  $('bAccount').textContent = auth ? 'ACCOUNT: ' + auth.name.toUpperCase() : 'LOG IN / SIGN UP';
+}
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { b.blur(); showScreen('main'); });
+$('bPlay').onclick = e => { e.target.blur(); startPlay(LEVEL1, 'level1'); };
+$('bMine').onclick = e => { e.target.blur(); showScreen('levels'); };
+$('bOnline').onclick = e => { e.target.blur(); showScreen('online'); };
+$('bAccount').onclick = e => { e.target.blur(); showScreen('account'); };
+$('bAgain').onclick = e => { e.target.blur(); startPlay(L, playSrc, lastInfo); };
+$('bWinBack').onclick = e => { e.target.blur(); leavePlay(); };
+
+// ---- My Levels
+function renderMyLevels() {
+  const list = $('lvList'); list.innerHTML = '';
+  $('lvCount').textContent = `${LV.length} / ${MAX_LEVELS}`;
+  $('bNewLv').disabled = LV.length >= MAX_LEVELS;
+  if (!LV.length) list.append(el('div', 'empty', 'No levels yet. Make one with + New Level!'));
+  LV.forEach((lv, i) => {
+    const row = el('div', 'lrow'), info = el('div', 'grow');
+    info.append(el('div', 'nm', lv.name), el('div', 'sub', `${lv.data.w} × ${lv.data.h}` + (lv.remoteId ? ' · uploaded' : '')));
+    row.append(info,
+      btn('▶ Play', 'pink', () => startPlay(deserialize(lv.data), 'custom', { title: lv.name })),
+      btn('✎ Edit', '', () => enterEditor(lv)),
+      btn(lv.remoteId ? '⬆ Update' : '⬆ Upload', '', () => uploadLevel(lv)),
+      btn('Rename', '', () => { const n = prompt('Level name:', lv.name); if (n && n.trim()) { lv.name = n.trim().slice(0, 32); saveLevels(); renderMyLevels(); } }),
+      btn('Copy', '', () => {
+        if (LV.length >= MAX_LEVELS) return alert(`You can have up to ${MAX_LEVELS} levels.`);
+        LV.splice(i + 1, 0, { id: newId(), name: (lv.name + ' copy').slice(0, 32), data: JSON.parse(JSON.stringify(lv.data)), remoteId: null });
+        saveLevels(); renderMyLevels();
+      }),
+      btn('Delete', 'danger', () => { if (confirm(`Delete "${lv.name}" from this computer?`)) { LV.splice(i, 1); saveLevels(); renderMyLevels(); } }));
+    list.append(row);
+  });
+}
+$('bNewLv').onclick = () => {
+  $('bNewLv').blur();
+  if (LV.length >= MAX_LEVELS) return;
+  const name = prompt('Name your level:', 'Level ' + (LV.length + 1));
+  if (name === null) return;
+  const lv = { id: newId(), name: (name.trim() || 'Untitled').slice(0, 32), data: serialize(makeDefaultCustom()), remoteId: null };
+  LV.push(lv); saveLevels(); enterEditor(lv);
+};
+
+// ---- server
+const API = (new URLSearchParams(location.search).get('api') || 'https://springs-api.bytesizedprojects.workers.dev').replace(/\/$/, '');
+let auth = null;
+try { auth = JSON.parse(localStorage.getItem('springs.auth') || 'null'); } catch (e) { }
+function setAuth(a) { auth = a; if (a) localStorage.setItem('springs.auth', JSON.stringify(a)); else localStorage.removeItem('springs.auth'); setUI(); }
+async function api(path, method = 'GET', body) {
+  const headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (auth) headers.Authorization = 'Bearer ' + auth.token;
+  let r;
+  try { r = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
+  catch (e) { throw new Error("Can't reach the level server. Check your internet."); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && auth) setAuth(null);
+  if (!r.ok) throw new Error(j.error || 'Server error ' + r.status);
+  return j;
+}
+if (auth) api('/me').then(j => setAuth({ ...auth, ...j.user })).catch(() => { });
+
+async function uploadLevel(lv) {
+  if (!lv) return;
+  if (!auth) { showScreen('account'); $('accNote').textContent = 'You need an account to upload levels.'; return; }
+  const rows = lv.data.rows.join('');
+  if (!rows.includes('P') || !rows.includes('G')) return alert('Your level needs a Start and a Goal before you can upload it.');
+  try {
+    const j = await api('/levels', 'POST', { id: lv.remoteId, name: lv.name, data: lv.data });
+    const updated = j.updated; lv.remoteId = j.id; saveLevels();
+    if (mode === 'menu' && screen === 'levels') renderMyLevels();
+    if (mode === 'edit') flash(updated ? 'Upload updated!' : 'Uploaded!'); else alert(updated ? `"${lv.name}" updated online!` : `"${lv.name}" uploaded!`);
+  } catch (e) { alert('Upload failed: ' + e.message); }
+}
+
+// ---- Account
+function renderAccount() {
+  $('accOut').style.display = auth ? 'none' : '';
+  $('accIn').style.display = auth ? '' : 'none';
+  $('accMsg').textContent = ''; $('accMsg').className = 'msg';
+  if (!(screen === 'account' && $('accNote').textContent)) $('accNote').textContent = '';
+  if (auth) {
+    $('accWho').textContent = auth.name;
+    $('accAdmin').textContent = auth.admin ? '★ ADMIN' : '';
+    $('accClaim').style.display = auth.admin ? 'none' : '';
+  }
+}
+function accMsg(t, ok) { $('accMsg').textContent = t; $('accMsg').className = 'msg' + (ok ? ' ok' : ''); }
+async function doLogin(path) {
+  const name = $('accName').value.trim(), password = $('accPass').value;
+  if (!name || !password) return accMsg('Enter a username and password.');
+  try {
+    const j = await api(path, 'POST', { name, password });
+    setAuth({ token: j.token, ...j.user }); $('accPass').value = ''; $('accNote').textContent = '';
+    renderAccount(); accMsg(path === '/register' ? 'Account created!' : 'Logged in!', true);
+  } catch (e) { accMsg(e.message); }
+}
+$('bLogin').onclick = () => doLogin('/login');
+$('bRegister').onclick = () => doLogin('/register');
+$('accPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin('/login'); });
+$('bLogout').onclick = async () => { try { await api('/logout', 'POST', {}); } catch (e) { } setAuth(null); renderAccount(); };
+$('bClaim').onclick = async () => {
+  try { const j = await api('/admin/claim', 'POST', { secret: $('accSecret').value }); setAuth({ ...auth, ...j.user }); $('accSecret').value = ''; renderAccount(); accMsg('You are now the admin.', true); }
+  catch (e) { accMsg(e.message); }
+};
+
+// ---- Online levels
+const ON = { tab: 'fabled', rating: '', offset: 0, loading: false };
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { b.blur(); ON.tab = b.dataset.tab; loadOnline(true); });
+function renderFilters() {
+  const f = $('onFilters'); f.innerHTML = '';
+  if (ON.tab === 'fabled') { f.append(el('span', 'fab', '✦ Levels picked by the admin')); return; }
+  const opts = [['', 'All'], ['1', ''], ['2', ''], ['3', ''], ['4', ''], ['0', 'Unrated']];
+  for (const [v, t] of opts) {
+    const b = btn(t || SKULL + ' ' + RATINGS[+v].name, ON.rating === v ? 'on' : '', () => { ON.rating = v; loadOnline(true); });
+    if (!t) b.style.color = ON.rating === v ? '#05010f' : RATINGS[+v].col;
+    f.append(b);
+  }
+}
+async function loadOnline(reset) {
+  if (ON.loading) return;
+  if (reset) { ON.offset = 0; $('onList').innerHTML = ''; }
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === ON.tab));
+  renderFilters();
+  const list = $('onList'); $('bMore').style.display = 'none';
+  if (ON.tab === 'mine' && !auth) { list.innerHTML = ''; list.append(el('div', 'empty', 'Log in to see your uploads.')); return; }
+  ON.loading = true;
+  const loadingEl = el('div', 'empty', 'Loading…'); list.append(loadingEl);
+  try {
+    const q = `/levels?tab=${ON.tab}&offset=${ON.offset}` + (ON.tab !== 'fabled' && ON.rating !== '' ? `&rating=${ON.rating}` : '');
+    const j = await api(q);
+    loadingEl.remove();
+    if (reset && !j.levels.length) list.append(el('div', 'empty', ON.tab === 'fabled' ? 'No Fabled levels yet.' : 'No levels here yet.'));
+    j.levels.forEach(lv => list.append(onlineRow(lv)));
+    ON.offset += j.levels.length;
+    $('bMore').style.display = j.more ? '' : 'none';
+  } catch (e) { loadingEl.textContent = e.message; }
+  ON.loading = false;
+}
+$('bMore').onclick = () => { $('bMore').blur(); loadOnline(false); };
+function onlineRow(lv) {
+  const row = el('div', 'lrow');
+  const fill = () => {
+    row.innerHTML = '';
+    const rt = RATINGS[lv.rating];
+    const sk = el('div', 'skull', rt ? SKULL : '·');
+    if (rt) { sk.style.color = rt.col; sk.style.textShadow = `0 0 8px ${rt.col}`; sk.title = rt.label; } else sk.title = 'Not rated yet';
+    const info = el('div', 'grow');
+    const nm = el('div', 'nm', lv.name);
+    if (lv.fabled) nm.append(el('span', 'fab', '  ✦ FABLED'));
+    info.append(nm, el('div', 'sub', 'by ' + lv.author + (rt ? ' · ' + rt.name : '')));
+    row.append(sk, info, btn('▶ Play', 'pink', () => playOnline(lv.id)));
+    const mine = auth && auth.name.toLowerCase() === lv.author.toLowerCase();
+    if (auth && auth.admin) {
+      const adm = el('div', 'adm');
+      for (let r = 0; r <= 4; r++) {
+        const b = btn(r ? SKULL : '✕', lv.rating === r ? 'on' : '', async () => {
+          try { await api(`/levels/${lv.id}/rate`, 'POST', { rating: r }); lv.rating = r; fill(); } catch (e) { alert(e.message); }
+        });
+        b.title = r ? RATINGS[r].label : 'Clear rating';
+        if (r && lv.rating !== r) b.style.color = RATINGS[r].col;
+        adm.append(b);
+      }
+      adm.append(btn(lv.fabled ? '✦ Unfable' : '✦ Fabled', lv.fabled ? 'on' : '', async () => {
+        try { await api(`/levels/${lv.id}/fabled`, 'POST', { fabled: !lv.fabled }); lv.fabled = !lv.fabled; fill(); } catch (e) { alert(e.message); }
+      }));
+      row.append(adm);
+    }
+    if (mine || (auth && auth.admin)) row.append(btn('Delete', 'danger', async () => {
+      if (!confirm(`Delete "${lv.name}" from the server?`)) return;
+      try { await api(`/levels/${lv.id}`, 'DELETE'); row.remove(); } catch (e) { alert(e.message); }
+    }));
+  };
+  fill();
+  return row;
+}
+async function playOnline(id) {
+  try {
+    const { level } = await api('/levels/' + id);
+    startPlay(deserialize(level.data), 'online', { title: level.name, author: level.author, rating: level.rating });
+  } catch (e) { alert(e.message); }
+}
 
 // ===================== main loop =====================
 let lastT = performance.now(), acc = 0;

@@ -1,0 +1,11 @@
+name = "springs-api"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[[durable_objects.bindings]]
+name = "DB"
+class_name = "SpringsDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SpringsDO"]
