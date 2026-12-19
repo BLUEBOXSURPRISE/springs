@@ -962,9 +962,11 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 // touch: one finger = tool, two fingers = pan
 const touchPtrs = new Map(); let pinch = null;
 const touchMid = () => { let x = 0, y = 0; for (const q of touchPtrs.values()) { x += q.x; y += q.y; } return { x: x / touchPtrs.size, y: y / touchPtrs.size }; };
-function startStroke(m, eraseBtn) {
+function startStroke(m, eraseBtn, touch) {
   pushUndo(); E.last = null;
-  E.painting = eraseBtn || E.tool === 'erase' ? 2 : 1;
+  // on touch, painting starts by tapping a tile that's already there? then this stroke deletes instead
+  const cur = m.tx >= 0 && m.ty >= 0 && m.tx < L.w && m.ty < L.h ? L.g[m.ty][m.tx] : '.';
+  E.painting = eraseBtn || E.tool === 'erase' || (touch && E.tool === 'paint' && cur !== '.') ? 2 : 1;
   editAt(m.tx, m.ty, E.painting === 2);
 }
 cv.addEventListener('pointerdown', e => {
@@ -978,7 +980,7 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   try { cv.setPointerCapture(e.pointerId); } catch (err) { }
   touchPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (touchPtrs.size === 1) startStroke(m, false);
+  if (touchPtrs.size === 1) startStroke(m, false, true);
   else if (touchPtrs.size === 2) {
     // second finger: this is a pan, so take back what the first finger just painted
     if (E.painting) { E.painting = 0; const s = E.undo.pop(); if (s) { L = deserialize(JSON.parse(s)); saveCustom(); } }
@@ -1319,7 +1321,7 @@ function frame(now) {
     document.getElementById('edinfo').textContent = E.hover ? `${E.hover.tx}, ${E.hover.ty}` : '';
     if (flashT > 0) { flashT -= dt; ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(flashMsg, VW / 2, 80); ctx.textAlign = 'left'; }
     ctx.font = '12px "Trebuchet MS",sans-serif'; ctx.fillStyle = 'rgba(214,200,255,.85)'; ctx.textBaseline = 'top';
-    ctx.fillText(isTouch ? 'Tap / drag with one finger to use the tool · Drag with two fingers to move around · autosaves'
+    ctx.fillText(isTouch ? 'Tap empty space to place · Tap a block to delete it (drag to do lots) · Two fingers to move around · autosaves'
       : 'Left click use tool · Right click erase · R rotate brush · WASD/wheel pan · Space+drag pan · Ctrl+Z undo · T test · autosaves', 10, 72);
   } else {
     renderWorld(false);
