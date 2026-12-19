@@ -51,7 +51,8 @@ function checkLevelData(d) {
     const all = rows.join('');
     if (!all.includes('P')) fail(400, 'Your level needs a Start.');
     if (!all.includes('G')) fail(400, 'Your level needs a Goal.');
-    const s = JSON.stringify({ w, h, rows, signs: d.signs || {}, meta: d.meta || {} });
+    const music = typeof d.music === 'string' ? d.music.slice(0, 24) : '';
+    const s = JSON.stringify({ w, h, rows, signs: d.signs || {}, meta: d.meta || {}, music });
     if (s.length > MAX_DATA) fail(400, 'That level is too big to upload.');
     return s;
 }
