@@ -10,7 +10,7 @@
 // Levels
 //   GET    /levels?tab=new|fabled|mine&rating=0..4&offset=N  -> { levels: [...], more }
 //   GET    /levels/:id                    -> { level }  (includes data)
-//   POST   /levels    (auth) { id?, name, data }  -> { id }  (id given = update your own upload)
+//   POST   /levels    (auth) { id?, name, data }  -> { id }  (id given = update your own upload; the admin can update any level)
 //   DELETE /levels/:id (auth, owner or admin)
 //   POST   /levels/:id/rate   (admin) { rating: 0..4 }  0 none, 1 white skull (ez), 2 blue (medium), 3 purple (hard), 4 red (absurd)
 //   POST   /levels/:id/fabled (admin) { fabled: bool }
@@ -155,7 +155,7 @@ export class SpringsDO extends DurableObject {
                 const name = String(body.name || '').trim().slice(0, 32) || 'Untitled', data = checkLevelData(body.data), now = Date.now();
                 if (body.id) {
                     const l = this.one('SELECT user_id FROM levels WHERE id = ?', +body.id);
-                    if (l && l.user_id === u.id) {
+                    if (l && (l.user_id === u.id || u.admin)) {   // admin edits keep the original author
                         this.sql.exec('UPDATE levels SET name = ?, data = ?, updated = ? WHERE id = ?', name, data, now, +body.id);
                         return json({ id: +body.id, updated: true });
                     }

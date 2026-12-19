@@ -403,7 +403,12 @@ function saveLevels() {
 }
 saveLevels();
 // the editor saves into whichever level is open
-function saveCustom() { if (E.slot) { E.slot.data = serialize(L); E.slot.updated = Date.now(); saveLevels(); } }
+function saveCustom() { if (E.slot) { E.slot.data = serialize(L); E.slot.updated = Date.now(); E.slot.dirty = true; if (!E.slot.adminEdit) saveLevels(); } }
+// leaving the editor: admin edits of online levels go back to Online Levels, and warn if not saved to the server
+function editorBack() {
+  if (E.slot && E.slot.adminEdit) { if (E.slot.dirty && !confirm('Leave without saving your changes to the server?')) return; showScreen('online'); }
+  else showScreen('levels');
+}
 
 // ===================== state =====================
 let mode = 'menu';      // menu | play | edit | win
@@ -463,7 +468,7 @@ addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey) { if (e.code === 'KeyZ') { e.preventDefault(); undo(); } return; }
     if (e.code === 'KeyT') testLevel();
     if (e.code === 'KeyR') rotateBrush();
-    if (e.code === 'Escape') showScreen('levels');
+    if (e.code === 'Escape') editorBack();
   } else if (mode === 'menu' && screen !== 'main' && e.code === 'Escape') showScreen('main');
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1148,7 +1153,13 @@ updatePal(); drawPalIcons();
 // enterEditor(entry) opens one of your levels; enterEditor(null) goes back to the one you were testing
 function enterEditor(entry) {
   const fromTest = !entry && playSrc === 'test';
-  if (entry) { E.slot = entry; L = deserialize(entry.data); E.undo = []; }
+  if (entry) {
+    E.slot = entry; L = deserialize(entry.data); E.undo = [];
+    const ad = !!entry.adminEdit;
+    document.querySelector('#edtop [data-a=upload]').textContent = ad ? '⬆ Save to server' : '⬆ Upload';
+    document.querySelector('#edtop [data-a=menu]').textContent = ad ? 'Online Levels' : 'My Levels';
+    if (ad) flash(`Admin edit: "${entry.name}" by ${entry.author}. Press Save to server when done.`);
+  }
   mode = 'edit'; run = null; p.clutch = null;
   if (fromTest && E.testCam) { cam.x = E.testCam.x; cam.y = E.testCam.y; }
   else { const s = findStart(); cam.x = s.x * T - VW / 3; cam.y = s.y * T - VH / 2; }
@@ -1296,7 +1307,7 @@ document.getElementById('edtop').addEventListener('click', e => {
   const a = btn.dataset.a; if (!a) return; btn.blur();
   if (a === 'test') testLevel();
   if (a === 'undo') undo();
-  if (a === 'menu') showScreen('levels');
+  if (a === 'menu') editorBack();
   if (a === 'upload') { saveCustom(); uploadLevel(E.slot); }
   if (a === 'rot') rotateBrush();
   if (a === 'nocol') { E.color = null; document.getElementById('colLabel').textContent = 'default'; drawPalIcons(); }
@@ -1435,7 +1446,7 @@ async function uploadLevel(lv) {
   if (!rows.includes('P') || !rows.includes('G')) return alert('Your level needs a Start and a Goal before you can upload it.');
   try {
     const j = await api('/levels', 'POST', { id: lv.remoteId, name: lv.name, data: lv.data });
-    const updated = j.updated; lv.remoteId = j.id; saveLevels();
+    const updated = j.updated; lv.remoteId = j.id; lv.dirty = false; if (!lv.adminEdit) saveLevels();
     if (mode === 'menu' && screen === 'levels') renderMyLevels();
     if (mode === 'edit') flash(updated ? 'Upload updated!' : 'Uploaded!'); else alert(updated ? `"${lv.name}" updated online!` : `"${lv.name}" uploaded!`);
   } catch (e) { alert('Upload failed: ' + e.message); }
@@ -1534,6 +1545,7 @@ function onlineRow(lv) {
       }));
       row.append(adm);
     }
+    if (auth && auth.admin) row.append(btn('✎ Edit', '', () => adminEdit(lv.id)));
     if (mine || (auth && auth.admin)) row.append(btn('Delete', 'danger', async () => {
       if (!confirm(`Delete "${lv.name}" from the server?`)) return;
       try { await api(`/levels/${lv.id}`, 'DELETE'); row.remove(); } catch (e) { alert(e.message); }
@@ -1541,6 +1553,13 @@ function onlineRow(lv) {
   };
   fill();
   return row;
+}
+// admin: open any online level in the editor; Save to server replaces it (the author stays the same)
+async function adminEdit(id) {
+  try {
+    const { level } = await api('/levels/' + id);
+    enterEditor({ id: 'admin-' + id, name: level.name, author: level.author, data: level.data, remoteId: level.id, adminEdit: true, dirty: false });
+  } catch (e) { alert(e.message); }
 }
 async function playOnline(id) {
   try {
