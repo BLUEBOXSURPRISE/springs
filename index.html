@@ -2,12 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07011a">
 <title>Springs</title>
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:#05010f;overflow:hidden;font-family:"Trebuchet MS",system-ui,sans-serif;color:#fff}
   #wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9}
+  @supports (height:100dvh){#wrap{width:min(100vw,calc(100dvh*16/9))}}
+  body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+  canvas#c{touch-action:none}
+  input,textarea{-webkit-user-select:text;user-select:text}
   canvas#c{width:100%;height:100%;display:block;background:#07011a}
   .overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(5,1,20,.45)}
   .overlay.show{display:flex}
@@ -61,11 +69,58 @@
   .msg.ok{color:#9dffb0}
   .adm{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
   .adm .sb{padding:3px 6px}
+
+  /* ---- touch controls ---- */
+  #touch{position:absolute;inset:0;pointer-events:none;display:none}
+  #touch.show{display:block}
+  .tb{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;font-family:inherit;width:68px;height:68px;border-radius:50%;
+      border:2px solid rgba(0,229,255,.75);background:rgba(0,229,255,.08);color:#bff8ff;font-size:24px;box-shadow:0 0 10px rgba(0,229,255,.45);padding:0}
+  .tb.on{background:rgba(0,229,255,.4);color:#fff}
+  .tpad{position:absolute;bottom:14px;display:flex;gap:14px;align-items:flex-end}
+  .tpad.left{left:14px}
+  .tpad.right{right:14px}
+  .tcol{display:flex;flex-direction:column;gap:10px}
+  .tb.sm{width:50px;height:50px;font-size:18px}
+  .tb.big{width:88px;height:88px;border-color:#ff2bd6;color:#ffd6f7;background:rgba(255,43,214,.1);box-shadow:0 0 12px rgba(255,43,214,.55);font-size:16px;font-weight:700;letter-spacing:1px}
+  .tb.big.on{background:rgba(255,43,214,.45)}
+  .ttop{position:absolute;top:50px;right:12px;display:flex;gap:8px}
+  .tb.xs{width:42px;height:42px;font-size:17px;border-radius:10px}
+  #rotate{position:fixed;inset:0;display:none;z-index:50;background:#07011a;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;font-size:20px;padding:30px}
+  #rotate .ph{font-size:64px;animation:spin 2s ease-in-out infinite}
+  @keyframes spin{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+  @media (orientation:portrait){body.touch #rotate{display:flex}}
+
+  /* ---- small screens (phones in landscape) ---- */
+  body.touch .bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px}
+  body.touch .bar > *{flex-shrink:0}
+  @media (max-height:540px){
+    h1{font-size:52px;margin:0 0 2px;letter-spacing:6px}
+    h2{font-size:28px}
+    .overlay{gap:8px}
+    .big{font-size:15px;padding:8px 22px;min-width:220px}
+    .small{display:none}
+    .panel{height:94%;padding:10px;gap:6px}
+    .phead h3{font-size:18px}
+    .lrow{padding:5px 8px}
+    .lrow .nm{font-size:14px}
+    .pb{width:52px}
+    .pb canvas{width:26px;height:26px}
+  }
 </style>
 </head>
 <body>
+<div id="rotate"><div class="ph">📱</div><div>Turn your phone sideways to play</div></div>
 <div id="wrap">
   <canvas id="c"></canvas>
+
+  <div id="touch">
+    <div class="tpad left"><button class="tb" data-k="left">◀</button><button class="tb" data-k="right">▶</button></div>
+    <div class="tpad right">
+      <div class="tcol"><button class="tb sm" data-k="up">▲</button><button class="tb sm" data-k="down">▼</button></div>
+      <button class="tb big" data-k="jump">JUMP</button>
+    </div>
+    <div class="ttop"><button class="tb xs" data-k="respawn">↻</button><button class="tb xs" data-k="back">✕</button></div>
+  </div>
 
   <div id="menu" class="overlay show">
     <h1>SPRINGS</h1>
@@ -137,6 +192,7 @@
     <button data-tool="paint" class="on">🖌 Paint</button>
     <button data-tool="rotate">⟳ Rotate</button>
     <button data-tool="color">🎨 Recolor</button>
+    <button data-tool="erase">⌫ Erase</button>
     <button data-a="rot">Brush rot: <b id="rotv">0°</b> (R)</button>
     <input type="color" id="col" value="#ff2bd6"><span id="colLabel">default</span><button data-a="nocol">Reset color</button>
     <span class="sep"></span>
@@ -330,6 +386,36 @@ addEventListener('keydown', e => {
   } else if (mode === 'menu' && screen !== 'main' && e.code === 'Escape') showScreen('main');
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
+
+// ---- touch controls: on-screen buttons press the same keys as the keyboard
+let isTouch = matchMedia('(pointer: coarse)').matches;  // touchscreen laptops switch over on their first touch
+function markTouch() { if (!isTouch) { isTouch = true; setUI(); } document.body.classList.add('touch'); }
+if (isTouch) document.body.classList.add('touch');
+addEventListener('touchstart', markTouch, { passive: true, capture: true });
+const TOUCH_KEYS = { left: 'ArrowLeft', right: 'ArrowRight', up: 'KeyW', down: 'KeyS', jump: 'Space' };
+let touchHeld = new Set();
+const touchEl = document.getElementById('touch');
+const touchBtnAt = (x, y) => { const b = document.elementFromPoint(x, y); return b && b.closest ? b.closest('.tb') : null; };
+function updateTouch(e) {
+  e.preventDefault();
+  if (e.type === 'touchstart') for (const t of e.changedTouches) {
+    const b = touchBtnAt(t.clientX, t.clientY), k = b && b.dataset.k;
+    if (k === 'respawn' && mode === 'play') die();
+    if (k === 'back' && mode === 'play') leavePlay();
+  }
+  // which held buttons are under a finger right now (fingers can slide between buttons)
+  const now = new Set();
+  for (const t of e.touches) { const b = touchBtnAt(t.clientX, t.clientY); if (b && TOUCH_KEYS[b.dataset.k]) now.add(b.dataset.k); }
+  for (const k of now) if (!touchHeld.has(k)) {
+    const code = TOUCH_KEYS[k];
+    if (!keys[code]) { if (K.jump.includes(code)) jumpPressed = true; if (code === 'Space') spacePressed = true; }
+    keys[code] = true;
+  }
+  for (const k of touchHeld) if (!now.has(k)) keys[TOUCH_KEYS[k]] = false;
+  touchHeld = now;
+  touchEl.querySelectorAll('.tb').forEach(b => b.classList.toggle('on', now.has(b.dataset.k)));
+}
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) touchEl.addEventListener(ev, updateTouch, { passive: false });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 // ===================== gameplay =====================
@@ -769,7 +855,7 @@ function renderHUD() {
   nline(ctx, '#00e5ff', 1.2, () => ctx.roundRect(10, 10, w, 32, 8));
   ctx.fillStyle = '#fff'; ctx.fillText(txt, 22, 17);
   ctx.font = '13px "Trebuchet MS",sans-serif'; ctx.fillStyle = 'rgba(214,200,255,.8)';
-  ctx.fillText(playSrc === 'test' ? 'R respawn · Esc/Tab back to editor' : 'R respawn · Esc back', 12, VH - 22);
+  if (!isTouch) ctx.fillText(playSrc === 'test' ? 'R respawn · Esc/Tab back to editor' : 'R respawn · Esc back', 12, VH - 22);
   if (run.title) {
     ctx.font = 'bold 16px "Trebuchet MS",sans-serif'; ctx.textAlign = 'right';
     const rt = RATINGS[run.rating || 0];
@@ -848,6 +934,7 @@ function editAt(tx, ty, erase) {
   if (tx < 0 || ty < 0 || tx >= L.w || ty >= L.h) return;
   const k = tx + ',' + ty;
   if (E.last === k) return; E.last = k;
+  if (E.tool === 'erase') erase = true;
   const cur = L.g[ty][tx], m = L.meta[k] || {};
   if (!erase && E.tool === 'rotate') {
     if (cur === '.') return;
@@ -871,21 +958,56 @@ function editAt(tx, ty, erase) {
   saveCustom(L);
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('mousedown', e => {
-  if (mode !== 'edit') return;
-  const m = mouseTile(e);
-  if (e.button === 1 || (e.button === 0 && keys.Space)) { E.panning = true; E.panStart = { mx: m.mx, my: m.my, cx: cam.x, cy: cam.y }; e.preventDefault(); return; }
+// mouse: left = tool, right = erase, middle or Space+drag = pan
+// touch: one finger = tool, two fingers = pan
+const touchPtrs = new Map(); let pinch = null;
+const touchMid = () => { let x = 0, y = 0; for (const q of touchPtrs.values()) { x += q.x; y += q.y; } return { x: x / touchPtrs.size, y: y / touchPtrs.size }; };
+function startStroke(m, eraseBtn) {
   pushUndo(); E.last = null;
-  E.painting = e.button === 2 ? 2 : 1;
+  E.painting = eraseBtn || E.tool === 'erase' ? 2 : 1;
   editAt(m.tx, m.ty, E.painting === 2);
-});
-addEventListener('mousemove', e => {
+}
+cv.addEventListener('pointerdown', e => {
   if (mode !== 'edit') return;
   const m = mouseTile(e); E.hover = m;
-  if (E.panning) { cam.x = E.panStart.cx - (m.mx - E.panStart.mx); cam.y = E.panStart.cy - (m.my - E.panStart.my); clampCamEdit(); return; }
-  if (E.painting) editAt(m.tx, m.ty, E.painting === 2);
+  if (e.pointerType === 'mouse') {
+    if (e.button === 1 || (e.button === 0 && keys.Space)) { E.panning = true; E.panStart = { mx: m.mx, my: m.my, cx: cam.x, cy: cam.y }; e.preventDefault(); return; }
+    startStroke(m, e.button === 2);
+    return;
+  }
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { }
+  touchPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touchPtrs.size === 1) startStroke(m, false);
+  else if (touchPtrs.size === 2) {
+    // second finger: this is a pan, so take back what the first finger just painted
+    if (E.painting) { E.painting = 0; const s = E.undo.pop(); if (s) { L = deserialize(JSON.parse(s)); saveCustom(); } }
+    pinch = { mid: touchMid(), cx: cam.x, cy: cam.y };
+  }
 });
-addEventListener('mouseup', () => { E.painting = 0; E.panning = false; });
+addEventListener('pointermove', e => {
+  if (mode !== 'edit') return;
+  if (e.pointerType === 'mouse') {
+    const m = mouseTile(e); E.hover = m;
+    if (E.panning) { cam.x = E.panStart.cx - (m.mx - E.panStart.mx); cam.y = E.panStart.cy - (m.my - E.panStart.my); clampCamEdit(); return; }
+    if (E.painting) editAt(m.tx, m.ty, E.painting === 2);
+    return;
+  }
+  if (!touchPtrs.has(e.pointerId)) return;
+  touchPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && touchPtrs.size >= 2) {
+    const md = touchMid(), s = VW / cv.getBoundingClientRect().width;
+    cam.x = pinch.cx - (md.x - pinch.mid.x) * s; cam.y = pinch.cy - (md.y - pinch.mid.y) * s; clampCamEdit();
+  } else if (E.painting) { const m = mouseTile(e); E.hover = m; editAt(m.tx, m.ty, E.painting === 2); }
+});
+function endPtr(e) {
+  if (e.pointerType === 'mouse') { E.painting = 0; E.panning = false; return; }
+  touchPtrs.delete(e.pointerId);
+  if (touchPtrs.size < 2) pinch = null;
+  if (touchPtrs.size === 0) E.painting = 0;
+}
+addEventListener('pointerup', endPtr);
+addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => {
   if (mode !== 'edit') return; e.preventDefault();
   if (e.shiftKey) cam.x += e.deltaY; else { cam.x += e.deltaX; cam.y += e.deltaY; }
@@ -985,6 +1107,8 @@ function setUI() {
   $('win').classList.toggle('show', mode === 'win');
   $('edtop').classList.toggle('show', mode === 'edit');
   $('pal').classList.toggle('show', mode === 'edit');
+  $('touch').classList.toggle('show', isTouch && mode === 'play');
+  if (mode !== 'play') { for (const k of touchHeld) keys[TOUCH_KEYS[k]] = false; touchHeld.clear(); touchEl.querySelectorAll('.tb').forEach(b => b.classList.remove('on')); }
   $('bAccount').textContent = auth ? 'ACCOUNT: ' + auth.name.toUpperCase() : 'LOG IN / SIGN UP';
 }
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { b.blur(); showScreen('main'); });
@@ -1195,7 +1319,8 @@ function frame(now) {
     document.getElementById('edinfo').textContent = E.hover ? `${E.hover.tx}, ${E.hover.ty}` : '';
     if (flashT > 0) { flashT -= dt; ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(flashMsg, VW / 2, 80); ctx.textAlign = 'left'; }
     ctx.font = '12px "Trebuchet MS",sans-serif'; ctx.fillStyle = 'rgba(214,200,255,.85)'; ctx.textBaseline = 'top';
-    ctx.fillText('Left click use tool · Right click erase · R rotate brush · WASD/wheel pan · Space+drag pan · Ctrl+Z undo · T test · autosaves', 10, 72);
+    ctx.fillText(isTouch ? 'Tap / drag with one finger to use the tool · Drag with two fingers to move around · autosaves'
+      : 'Left click use tool · Right click erase · R rotate brush · WASD/wheel pan · Space+drag pan · Ctrl+Z undo · T test · autosaves', 10, 72);
   } else {
     renderWorld(false);
     if (run) renderHUD();
